@@ -159,9 +159,9 @@ def test_get_vars_random_differential() -> None:
 
 
 def _example_terms() -> Iterator[Any]:
+    from examples import gr1_cave_experiments as constructors
     from examples.aeb_gr1_composition import make_supervisor, make_vehicle
     from examples.gr1_cave_scalability import SyntheticParameters, generate_synthetic_instance
-    from examples import gr1_cave_experiments as constructors
 
     constructors._load_dependencies()  # Import bootstrap only; no experiment mode.
     for simplify in (True, False):

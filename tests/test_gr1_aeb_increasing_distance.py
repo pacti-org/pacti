@@ -4,10 +4,10 @@ import importlib.util
 from pathlib import Path
 
 import z3
-from tests.gr1_semantic_assertions import assert_gr1_semantically_equal
 
 from pacti.iocontract import Var
 from pacti.iocontract.gr1_iocontract import GR1IoContract, _assumption_relative_guarantee_view, _project_liv_terms
+from tests.gr1_semantic_assertions import assert_gr1_semantically_equal
 
 _SPEC = importlib.util.spec_from_file_location(
     "gr1_aeb_increasing_distance", Path(__file__).parents[1] / "examples" / "gr1_aeb_increasing_distance.py"
