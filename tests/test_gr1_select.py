@@ -9,8 +9,8 @@ import z3
 
 from pacti.iocontract import Var
 from pacti.iocontract import gr1_iocontract as gr1
-from tests.test_gr1_final_cave import candidates, expr, terms
 from tests.test_aeb_gr1_composition import example
+from tests.test_gr1_final_cave import candidates, expr, terms
 
 
 def identity(term):

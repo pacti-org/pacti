@@ -76,17 +76,6 @@ def _is_sat(expression: z3.BoolRef) -> bool:
     return False
 
 
-def _get_z3_literals(z3expression: z3.BoolRef) -> List[str]:
-    if not z3.is_bool(z3expression) and not z3.is_arith(z3expression):
-        raise ValueError(f"Expression was type {type(z3expression)}")
-    children = z3expression.children()
-    if len(children) == 0:
-        if z3.is_rational_value(z3expression) or z3.is_algebraic_value(z3expression):
-            return []
-        return [str(z3expression)]
-    return reduce(lambda a, b: a + b, map(_get_z3_literals, z3expression.children()))
-
-
 def _eliminate_quantifiers(expression: z3.QuantifierRef) -> z3.BoolRef:
     t = z3.Tactic("qe")
     simplified_term = t(expression)[0]
@@ -168,7 +157,7 @@ class SmtTerm(Term):
         Returns:
             List of atoms referenced in term.
         """
-        return _get_z3_literals(self.expression)
+        return [str(var) for var in z3.z3util.get_vars(self.expression)]
 
     @property
     def vars(self) -> List[Var]:  # noqa: A003
