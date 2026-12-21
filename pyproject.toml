@@ -5,7 +5,9 @@ build-backend = "pdm.pep517.api"
 [project]
 name = "pacti"
 description = "A package for compositional system analysis and design"
-authors = [{name = "Pacti developers", email = "info@pacti.org"}]
+authors = [
+    {name = "Pacti developers", email = "info@pacti.org"},
+]
 license = "BSD-3-Clause"
 readme = "docs/dist-README.md"
 classifiers = [
@@ -36,6 +38,7 @@ documentation = "https://www.pacti.org"
 
 [tool.pdm]
 version = { source = "file", path = "src/pacti/__version__.py" }
+distribution = false
 
 [tool.pdm.resolution.overrides]
 filelock = ">=4.2.10"

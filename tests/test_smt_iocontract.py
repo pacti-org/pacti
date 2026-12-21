@@ -6,6 +6,48 @@ from pacti.iocontract import Var
 from pacti.terms.smt.smt import SmtTerm, SmtTermList
 
 
+def test_contract_rename_variables_updates_interface_and_terms_without_mutation() -> None:
+    source = z3.Real("source")
+    output = z3.Real("output")
+    contract = SmtIoContract.from_z3_terms(
+        input_vars=["source"],
+        output_vars=["output"],
+        assumptions=[source >= 0],
+        guarantees=[output == source],
+    )
+
+    renamed = contract.rename_variables([("source", "renamed_source"), ("output", "renamed_output")])
+
+    assert renamed.inputvars == [Var("renamed_source")]
+    assert renamed.outputvars == [Var("renamed_output")]
+    assert Var("renamed_source") in renamed.a.vars + renamed.g.vars
+    assert Var("renamed_output") in renamed.g.vars
+    assert Var("source") not in renamed.a.vars + renamed.g.vars
+    assert Var("output") not in renamed.a.vars + renamed.g.vars
+    assert contract.inputvars == [Var("source")]
+    assert contract.outputvars == [Var("output")]
+    assert Var("source") in contract.a.vars + contract.g.vars
+    assert Var("output") in contract.g.vars
+
+
+def test_to_machine_dict_serializes_contract_fields() -> None:
+    input_var = z3.Real("input_var")
+    output_var = z3.Real("output_var")
+    contract = SmtIoContract.from_z3_terms(
+        input_vars=["input_var"],
+        output_vars=["output_var"],
+        assumptions=[input_var >= 0],
+        guarantees=[output_var == input_var],
+    )
+
+    assert contract.to_machine_dict() == {
+        "input_vars": ["input_var"],
+        "output_vars": ["output_var"],
+        "assumptions": ["input_var >= 0"],
+        "guarantees": ["output_var == input_var"],
+    }
+
+
 def test_boolean_contract_composition() -> None:
     i, o, op = z3.Bools("i o op")
     first = SmtIoContract.from_z3_terms(

@@ -49,13 +49,14 @@ def _value_for_smt_variable(value: numeric, variable: z3.ExprRef) -> z3.ExprRef:
         if value in (0, 1):
             return z3.BoolVal(value == 1)
         raise ValueError(f"Boolean variable {variable} requires a Boolean or 0/1 behavior value")
-    if variable.sort() == z3.IntSort():
+    elif variable.sort() == z3.IntSort():
         if isinstance(value, float) and not value.is_integer():
             raise ValueError(f"Integer variable {variable} requires an integer behavior value")
         return z3.IntVal(int(value))
-    if isinstance(value, bool):
-        return z3.RealVal(int(value))
-    return z3.RealVal(value)
+    else:
+        if isinstance(value, bool):
+            return z3.RealVal(int(value))
+        return z3.RealVal(value)
 
 
 def _rename_expr(expression: z3.BoolRef, oldvarstr: str, newvarstr: str) -> z3.BoolRef:

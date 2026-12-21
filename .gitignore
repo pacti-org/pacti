@@ -208,7 +208,6 @@ celerybeat-schedule
 # Environments
 .env
 .venv
-pacti-venv/
 env/
 venv/
 ENV/
