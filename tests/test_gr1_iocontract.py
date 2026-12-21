@@ -2,7 +2,6 @@ from typing import Any, Dict, Tuple
 
 import pytest
 import z3
-from tests.gr1_semantic_assertions import assert_formula_semantically_equal
 
 from pacti.iocontract import Var
 from pacti.iocontract.gr1_iocontract import (
@@ -20,6 +19,7 @@ from pacti.iocontract.gr1_iocontract import (
     parse_gr1_core,
 )
 from pacti.utils.errors import IncompatibleArgsError
+from tests.gr1_semantic_assertions import assert_formula_semantically_equal
 
 
 def _core(expr: Any) -> GR1CoreFormula:

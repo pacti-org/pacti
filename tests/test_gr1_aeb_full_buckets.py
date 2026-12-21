@@ -3,7 +3,6 @@
 import copy
 
 import z3
-from tests.gr1_semantic_assertions import assert_formula_semantically_equal, assert_gr1_semantically_equal
 
 from examples.gr1_aeb_full_buckets import (
     conjunction,
@@ -21,6 +20,7 @@ from pacti.iocontract.gr1_iocontract import (
     _eliminate_quantifiers,
     _project_liv_terms,
 )
+from tests.gr1_semantic_assertions import assert_formula_semantically_equal, assert_gr1_semantically_equal
 
 
 def test_aeb_exact_contract_literals_and_input_dependent_envelope() -> None:

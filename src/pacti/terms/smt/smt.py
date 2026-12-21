@@ -215,7 +215,7 @@ class SmtTerm(Term):
         Returns:
             List of atoms referenced in term.
         """
-        return _get_z3_literals(self.expression)
+        return [str(var) for var in z3.z3util.get_vars(self.expression)]
 
     @property
     def vars(self) -> List[Var]:  # noqa: A003
