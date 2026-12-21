@@ -124,7 +124,7 @@ def _get_z3_literals(z3expression: z3.BoolRef) -> List[str]:
         return []
     children = z3expression.children()
     if len(children) == 0:
-        if z3.is_rational_value(z3expression) or z3.is_algebraic_value(z3expression):
+        if z3.is_int_value(z3expression) or z3.is_rational_value(z3expression) or z3.is_algebraic_value(z3expression):
             return []
         return [str(z3expression)]
     return reduce(lambda a, b: a + b, map(_get_z3_literals, z3expression.children()))
