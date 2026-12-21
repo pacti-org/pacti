@@ -11,26 +11,67 @@ from functools import reduce
 from typing import Dict, List, Optional, Tuple, Union
 
 import z3
+from z3.z3util import get_vars
 
 from pacti.iocontract import TacticStatistics, Term, TermList, Var
 from pacti.utils.lists import list_diff, list_intersection, list_remove_indices, list_union
 
-numeric = Union[int, float]
+numeric = Union[bool, int, float]
 
 
-def _get_smt_real_variable(name: str) -> z3.ArithRef:
-    return z3.Real(name)
+def _get_smt_variable(
+    name: str,
+    *expressions: z3.ExprRef,
+    fallback_sort: Optional[z3.SortRef] = None,
+) -> Optional[z3.ExprRef]:
+    for expression in expressions:
+        for variable in get_vars(expression):
+            if variable.decl().name() == name:
+                return variable
+    if fallback_sort is not None:
+        return z3.Const(name, fallback_sort)
+    return None
+
+
+def _get_smt_variables(names: List[str], *expressions: z3.ExprRef) -> List[z3.ExprRef]:
+    variables: List[z3.ExprRef] = []
+    for name in names:
+        variable = _get_smt_variable(name, *expressions)
+        if variable is not None:
+            variables.append(variable)
+    return variables
+
+
+def _value_for_smt_variable(value: numeric, variable: z3.ExprRef) -> z3.ExprRef:
+    if variable.sort() == z3.BoolSort():
+        if isinstance(value, bool):
+            return z3.BoolVal(value)
+        if value in (0, 1):
+            return z3.BoolVal(value == 1)
+        raise ValueError(f"Boolean variable {variable} requires a Boolean or 0/1 behavior value")
+    elif variable.sort() == z3.IntSort():
+        if isinstance(value, float) and not value.is_integer():
+            raise ValueError(f"Integer variable {variable} requires an integer behavior value")
+        return z3.IntVal(int(value))
+    else:
+        if isinstance(value, bool):
+            return z3.RealVal(int(value))
+        return z3.RealVal(value)
 
 
 def _rename_expr(expression: z3.BoolRef, oldvarstr: str, newvarstr: str) -> z3.BoolRef:
-    oldvar = _get_smt_real_variable(oldvarstr)
-    newvar = _get_smt_real_variable(newvarstr)
+    oldvar = _get_smt_variable(oldvarstr, expression)
+    if oldvar is None:
+        return expression
+    newvar = z3.Const(newvarstr, oldvar.sort())
     return z3.substitute(expression, (oldvar, newvar))
 
 
 def _replace_var_with_val(expression: z3.BoolRef, varstr: str, value: numeric) -> z3.BoolRef:
-    vartomodify = _get_smt_real_variable(varstr)
-    valuetoapply = z3.RealVal(value)
+    vartomodify = _get_smt_variable(varstr, expression)
+    if vartomodify is None:
+        return expression
+    valuetoapply = _value_for_smt_variable(value, vartomodify)
     return z3.substitute(expression, (vartomodify, valuetoapply))
 
 
@@ -76,8 +117,21 @@ def _is_sat(expression: z3.BoolRef) -> bool:
     return False
 
 
+def _get_z3_literals(z3expression: z3.BoolRef) -> List[str]:
+    if not z3.is_bool(z3expression) and not z3.is_arith(z3expression):
+        raise ValueError(f"Expression was type {type(z3expression)}")
+    if z3.is_true(z3expression) or z3.is_false(z3expression):
+        return []
+    children = z3expression.children()
+    if len(children) == 0:
+        if z3.is_int_value(z3expression) or z3.is_rational_value(z3expression) or z3.is_algebraic_value(z3expression):
+            return []
+        return [str(z3expression)]
+    return reduce(lambda a, b: a + b, map(_get_z3_literals, z3expression.children()))
+
+
 def _eliminate_quantifiers(expression: z3.QuantifierRef) -> z3.BoolRef:
-    t = z3.Tactic("qe")
+    t = z3.Tactic("qe2")
     simplified_term = t(expression)[0]
     if len(simplified_term) > 0:
         full_term = z3.simplify(z3.And(*simplified_term))
@@ -89,15 +143,19 @@ def _eliminate_quantifiers(expression: z3.QuantifierRef) -> z3.BoolRef:
 def _elim_by_refinement(
     expr_to_refine: z3.BoolRef, context_expr: z3.BoolRef, variables_to_elim: List[str]
 ) -> z3.BoolRef:
+    quantified_atoms = _get_smt_variables(variables_to_elim, expr_to_refine, context_expr)
+    if not quantified_atoms:
+        return z3.simplify(z3.Implies(context_expr, expr_to_refine))
     elimination_term: z3.BoolRef = z3.Implies(context_expr, expr_to_refine)
-    quantified_atoms = [_get_smt_real_variable(atm) for atm in variables_to_elim]
     full_term = z3.ForAll(quantified_atoms, elimination_term)
     return _eliminate_quantifiers(full_term)
 
 
 def _elim_by_relaxing(expr_to_refine: z3.BoolRef, context_expr: z3.BoolRef, variables_to_elim: List[str]) -> z3.BoolRef:
+    quantified_atoms = _get_smt_variables(variables_to_elim, expr_to_refine, context_expr)
+    if not quantified_atoms:
+        return z3.simplify(z3.And(context_expr, expr_to_refine))
     elimination_term: z3.BoolRef = z3.And(context_expr, expr_to_refine)
-    quantified_atoms = [_get_smt_real_variable(atm) for atm in variables_to_elim]
     full_term = z3.Exists(quantified_atoms, elimination_term)
     return _eliminate_quantifiers(full_term)
 

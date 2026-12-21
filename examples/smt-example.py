@@ -13,7 +13,7 @@ op = z3.Real("op")
 c1 = SmtIoContract.from_z3_terms(
     input_vars=['i'],
     output_vars=['o'],
-    assumptions=[i <= 2],
+    assumptions=[i <= 1],
     guarantees=[o == i])
 
 

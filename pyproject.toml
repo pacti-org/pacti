@@ -35,7 +35,6 @@ documentation = "https://www.pacti.org"
 
 
 [tool.pdm]
-package-dir = "src"
 version = { source = "file", path = "src/pacti/__version__.py" }
 
 [tool.pdm.resolution.overrides]
